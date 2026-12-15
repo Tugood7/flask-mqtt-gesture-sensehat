@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Kendali Sense HAT Berbasis Gestur Tangan - Tu Bagus Dwi Fikri</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+    <style>
+        :root {
+            --bg: #0b1120;
+            --bg-elevated: #111827;
+            --card: #162033;
+            --card-border: #26334d;
+            --text: #f1f5f9;
+            --muted: #94a3b8;
+            --accent: #38bdf8;
+            --accent-strong: #0284c7;
+            --success: #22c55e;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --purple: #a855f7;
+            --terminal-bg: #060a14;
+            --radius: 14px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+            background: radial-gradient(circle at top right, #172554 0%, var(--bg) 45%);
+            color: var(--text);
+            min-height: 100vh;
+            line-height: 1.5;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1320px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* Header */
+        .header-card {
+            background: linear-gradient(135deg, rgba(22, 32, 51, 0.96), rgba(15, 23, 42, 0.96));
+            border: 1px solid var(--card-border);
+            border-radius: var(--radius);
+            padding: 22px 24px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+        }
+
+        .header-title h1 {
+            font-size: clamp(1.15rem, 2.2vw, 1.55rem);
+            font-weight: 700;
+            color: #ffffff;
+            margin-bottom: 6px;
+        }
+
+        .header-meta {
+            color: var(--muted);
+            font-size: 0.9rem;
+        }
+
+        .header-meta strong {
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        .badge-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 7px 13px;
+            border-radius: 999px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid var(--card-border);
+            color: var(--text);
+        }
+
+        .dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: var(--danger);
+            box-shadow: 0 0 8px var(--danger);
+        }
+
+        .dot.connected {
+            background: var(--success);
+            box-shadow: 0 0 8px var(--success);
+        }
+
+        /* 4 Kartu Status */
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 16px;
+        }
+
+        .status-card {
+            background: var(--card);
+            border: 1px solid var(--card-border);
+            border-radius: var(--radius);
+            padding: 18px 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .status-card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--accent);
+        }
+
+        .status-card.suhu::before { background: #f97316; }
+        .status-card.lembap::before { background: #38bdf8; }
+        .status-card.tekanan::before { background: #a855f7; }
+        .status-card.gestur::before { background: #22c55e; }
+
+        .status-label {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--muted);
+            margin-bottom: 8px;
+        }
+
+        .status-value {
+            font-size: 1.55rem;
+            font-weight: 700;
+            color: #ffffff;
+            word-break: break-word;
+        }
+
+        .status-sub {
+            margin-top: 6px;
+            font-size: 0.78rem;
+            color: var(--muted);
+        }
+
+        /* Grid Utama */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1.05fr 1.25fr;
+            gap: 20px;
+            align-items: start;
+        }
+
+        .panel {
+            background: var(--card);
+            border: 1px solid var(--card-border);
+            border-radius: var(--radius);
+            padding: 20px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+        }
+
+        .panel-header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--card-border);
+        }
+
+        .panel-title {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: #ffffff;
+        }
+
+        /* Webcam & Prediksi */
+        .webcam-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .btn {
+            border: none;
+            border-radius: 10px;
+            padding: 9px 15px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.12s ease, opacity 0.15s ease, background 0.15s ease;
+            color: #ffffff;
+            background: #2563eb;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .btn:hover:not(:disabled) {
+            transform: translateY(-1px);
+            filter: brightness(1.08);
+        }
+
+        .btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .btn-success { background: #16a34a; }
+        .btn-danger { background: #dc2626; }
+        .btn-secondary { background: #334155; }
+        .btn-accent { background: #0284c7; }
+        .btn-warning { background: #d97706; }
+        .btn-purple { background: #7e22ce; }
+
+        .webcam-stage {
+            display: grid;
+            grid-template-columns: 240px 1fr;
+            gap: 16px;
+            align-items: start;
+        }
+
+        #webcam-container {
+            width: 240px;
+            height: 240px;
+            border-radius: 12px;
+            border: 2px dashed var(--card-border);
+            background: #0b1222;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            color: var(--muted);
+            font-size: 0.85rem;
+            text-align: center;
+            padding: 12px;
+        }
+
+        #webcam-container canvas {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 10px;
+        }
+
+        .cooldown-box {
+            background: #0f172a;
+            border: 1px solid var(--card-border);
+            border-radius: 10px;
+            padding: 10px 12px;
+            margin-bottom: 12px;
+            font-size: 0.84rem;
+        }
+
+        .cooldown-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+
+        .cooldown-badge {
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 0.76rem;
+            font-weight: 700;
+        }
+
+        .cooldown-ready {
+            background: rgba(34, 197, 94, 0.16);
+            color: #4ade80;
+            border: 1px solid rgba(34, 197, 94, 0.35);
+        }
+
+        .cooldown-wait {
+            background: rgba(245, 158, 11, 0.18);
+            color: #fbbf24;
+            border: 1px solid rgba(245, 158, 11, 0.35);
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 9px;
+            background: #1e293b;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--accent), #22c55e);
+            transition: width 0.12s linear;
+        }
+
+        .predictions-list {
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+        }
+
+        .pred-item {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .pred-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.82rem;
+            font-weight: 600;
+        }
+
+        .pred-bar {
+            width: 100%;
+            height: 8px;
+            background: #0f172a;
+            border-radius: 999px;
+            overflow: hidden;
+            border: 1px solid #1e293b;
+        }
+
+        .pred-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: var(--accent);
+            transition: width 0.1s linear, background 0.15s ease;
+        }
+
+        .pred-bar-fill.active-high {
+            background: var(--success);
+        }
+
+        .alert-box {
+            margin-top: 12px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            font-size: 0.82rem;
+            background: rgba(56, 189, 248, 0.1);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            color: #bae6fd;
+            display: none;
+        }
+
+        .alert-box.error {
+            background: rgba(239, 68, 68, 0.14);
+            border-color: rgba(239, 68, 68, 0.4);
+            color: #fecaca;
+        }
+
+        .alert-box.visible {
+            display: block;
+        }
+
+        .gesture-map {
+            margin-top: 16px;
+            border-top: 1px solid var(--card-border);
+            padding-top: 12px;
+        }
+
+        .gesture-map h3 {
+            font-size: 0.86rem;
+            color: var(--muted);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .map-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 6px 12px;
+            font-size: 0.8rem;
+        }
+
+        .map-item {
+            background: #0f172a;
+            border: 1px solid #1e293b;
+            border-radius: 8px;
+            padding: 6px 9px;
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .map-item code {
+            color: var(--accent);
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        }
+
+        /* Kendali Manual */
+        .manual-sections {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .manual-group {
+            background: #0f172a;
+            border: 1px solid #1e293b;
+            border-radius: 11px;
+            padding: 13px 14px;
+        }
+
+        .manual-group-title {
+            font-size: 0.86rem;
+            font-weight: 700;
+            color: #e2e8f0;
+            margin-bottom: 9px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .manual-group-title code {
+            font-size: 0.76rem;
+            color: var(--accent);
+            background: rgba(56, 189, 248, 0.12);
+            padding: 2px 7px;
+            border-radius: 6px;
+        }
+
+        .btn-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .btn-sm {
+            padding: 7px 11px;
+            font-size: 0.8rem;
+            border-radius: 8px;
+        }
+
+        .input-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        select {
+            background: #111827;
+            color: var(--text);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 8px 11px;
+            font-size: 0.86rem;
+            outline: none;
+        }
+
+        input[type="text"]:focus,
+        input[type="number"]:focus,
+        select:focus {
+            border-color: var(--accent);
+        }
+
+        .pixel-control-wrap {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+            align-items: center;
+        }
+
+        .mini-matrix {
+            display: grid;
+            grid-template-columns: repeat(8, 18px);
+            gap: 3px;
+            background: #060a14;
+            padding: 6px;
+            border-radius: 8px;
+            border: 1px solid var(--card-border);
+        }
+
+        .mini-cell {
+            width: 18px;
+            height: 18px;
+            border-radius: 3px;
+            background: #1e293b;
+            border: none;
+            cursor: pointer;
+            transition: transform 0.08s ease;
+        }
+
+        .mini-cell:hover {
+            transform: scale(1.12);
+        }
+
+        .mini-cell.selected {
+            outline: 2px solid #ffffff;
+        }
+
+        /* Log Terminal */
+        .terminal-box {
+            background: var(--terminal-bg);
+            border: 1px solid #1e293b;
+            border-radius: 12px;
+            padding: 14px 16px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 0.82rem;
+            color: #cbd5e1;
+            min-height: 190px;
+            max-height: 260px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .log-line.tx { color: #38bdf8; }
+        .log-line.rx { color: #4ade80; }
+        .log-line.sys { color: #facc15; }
+        .log-line.err { color: #f87171; }
+
+        @media (max-width: 1024px) {
+            .status-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 640px) {
+            body { padding: 12px; }
+            .status-grid {
+                grid-template-columns: 1fr;
+            }
+            .webcam-stage {
+                grid-template-columns: 1fr;
+            }
+            #webcam-container {
+                width: 100%;
+                max-width: 260px;
+                margin: 0 auto;
+            }
+            .map-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header-card">
+            <div class="header-title">
+                <h1>Sistem Kendali Sense HAT Berbasis Gestur Tangan (Webcam Machine Learning), Flask, dan MQTT</h1>
+                <p class="header-meta">
+                    <strong>Tu Bagus Dwi Fikri</strong> &middot; NIM <strong>26561021012</strong> &middot;
+                    Magister Terapan Teknik Komputer - Politeknik Caltex Riau
+                </p>
+            </div>
+            <div class="badge-group">
+                <span class="badge">
+                    <span id="mqtt-dot" class="dot"></span>
+                    <span id="mqtt-status-text">MQTT: Menghubungkan...</span>
+                </span>
+                <span class="badge">Broker: <strong>{{ broker }}:{{ port }}</strong></span>
+                <span class="badge">Prefix: <strong>{{ prefix }}/#</strong></span>
+            </div>
+        </header>
+
+        <!-- 4 Kartu Status Real-time -->
+        <section class="status-grid" aria-label="Status Sensor dan Gestur">
+            <div class="status-card suhu">
+                <div class="status-label">Suhu Sense HAT</div>
+                <div class="status-value" id="val-suhu">-- &deg;C</div>
+                <div class="status-sub">Topik: {{ prefix }}/suhu</div>
+            </div>
+            <div class="status-card lembap">
+                <div class="status-label">Kelembapan</div>
+                <div class="status-value" id="val-kelembapan">-- %</div>
+                <div class="status-sub">Topik: {{ prefix }}/lembap</div>
+            </div>
+            <div class="status-card tekanan">
+                <div class="status-label">Tekanan Udara</div>
+                <div class="status-value" id="val-tekanan">-- hPa</div>
+                <div class="status-sub">Topik: {{ prefix }}/tekanan</div>
+            </div>
+            <div class="status-card gestur">
+                <div class="status-label">Gestur Terakhir</div>
+                <div class="status-value" id="val-gestur">Belum ada</div>
+                <div class="status-sub">Pembaruan: <span id="val-waktu">-</span></div>
+            </div>
+        </section>
+
+        <!-- Konten Utama: Webcam ML & Kendali Manual -->
+        <section class="main-grid">
+            <!-- Panel Webcam Machine Learning -->
+            <div class="panel">
+                <div class="panel-header">
+                    <h2 class="panel-title">Deteksi Gestur Tangan (Webcam ML)</h2>
+                    <span class="badge" id="kamera-badge">Kamera Nonaktif</span>
+                </div>
+
+                <div class="webcam-controls">
+                    <button type="button" id="btn-start-cam" class="btn btn-success">Aktifkan Kamera</button>
+                    <button type="button" id="btn-stop-cam" class="btn btn-danger" disabled>Matikan</button>
+                </div>
+
+                <div class="webcam-stage">
+                    <div id="webcam-container">
+                        Klik <strong>Aktifkan Kamera</strong> untuk memuat model dari <code>/static/my_model/</code>
+                    </div>
+
+                    <div>
+                        <div class="cooldown-box">
+                            <div class="cooldown-row">
+                                <span>Pengaman (&ge; 85% &amp; bukan Netral)</span>
+                                <span id="cooldown-badge" class="cooldown-badge cooldown-ready">Siap Deteksi</span>
+                            </div>
+                            <div class="progress-track">
+                                <div id="cooldown-fill" class="progress-fill" style="width: 100%;"></div>
+                            </div>
+                        </div>
+
+                        <div id="label-container" class="predictions-list"></div>
+                    </div>
+                </div>
+
+                <div id="model-alert" class="alert-box"></div>
+
+                <div class="gesture-map">
+                    <h3>Pemetaan 6 Kelas Gestur ke MQTT</h3>
+                    <div class="map-grid">
+                        <div class="map-item"><span>Satu_Jari</span><code>pilih &rarr; 1</code></div>
+                        <div class="map-item"><span>Dua_Jari</span><code>lampu &rarr; senyum</code></div>
+                        <div class="map-item"><span>Kepalan</span><code>lampu/33 &rarr; merah</code></div>
+                        <div class="map-item"><span>Tiga_Jari</span><code>animasi &rarr; 1</code></div>
+                        <div class="map-item"><span>Lima_Jari</span><code>sensor &rarr; suhu</code></div>
+                        <div class="map-item"><span>Netral</span><code>diam (tanpa kirim)</code></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panel Kendali Manual Lengkap (Cadangan Demo) -->
+            <div class="panel">
+                <div class="panel-header">
+                    <h2 class="panel-title">Kendali Manual MQTT (Cadangan Demo - 6 Topik)</h2>
+                    <span class="badge" id="manual-feedback">Siap Kirim</span>
+                </div>
+
+                <div class="manual-sections">
+                    <!-- 1. Pilih Preset -->
+                    <div class="manual-group">
+                        <div class="manual-group-title">
+                            <span>1. Teks Preset Identitas</span>
+                            <code>{{ prefix }}/pilih</code>
+                        </div>
+                        <div class="btn-row">
+                            <button type="button" class="btn btn-sm btn-accent" onclick="kirimManual('pilih', '1')">1: Tu Bagus Dwi Fikri</button>
+                            <button type="button" class="btn btn-sm btn-accent" onclick="kirimManual('pilih', '2')">2: NIM 26561021012</button>
+                            <button type="button" class="btn btn-sm btn-accent" onclick="kirimManual('pilih', '3')">3: MTTK PCR</button>
+                            <button type="button" class="btn btn-sm btn-accent" onclick="kirimManual('pilih', '4')">4: Kendali Gestur IoT</button>
+                            <button type="button" class="btn btn-sm btn-accent" onclick="kirimManual('pilih', '5')">5: Sistem Siap Demo</button>
+                        </div>
+                    </div>
+
+                    <!-- 2. Pesan Teks Bebas -->
+                    <div class="manual-group">
+                        <div class="manual-group-title">
+                            <span>2. Pesan Teks Bebas LED</span>
+                            <code>{{ prefix }}/pesan</code>
+                        </div>
+                        <div class="input-row">
+                            <input type="text" id="input-pesan" placeholder="Tulis pesan untuk LED Sense HAT..." style="flex: 1; min-width: 190px;">
+                            <button type="button" class="btn btn-sm btn-success" onclick="kirimPesanBebas()">Kirim Teks</button>
+                        </div>
+                    </div>
+
+                    <!-- 3. Lampu Pola 8x8 -->
+                    <div class="manual-group">
+                        <div class="manual-group-title">
+                            <span>3. Pola Matriks LED 8x8</span>
+                            <code>{{ prefix }}/lampu</code>
+                        </div>
+                        <div class="btn-row">
+                            <button type="button" class="btn btn-sm btn-warning" onclick="kirimManual('lampu', 'senyum')">Senyum</button>
+                            <button type="button" class="btn btn-sm btn-danger" onclick="kirimManual('lampu', 'raspi')">Raspi</button>
+                            <button type="button" class="btn btn-sm btn-purple" onclick="kirimManual('lampu', 'iloveu')">I Love U</button>
+                            <button type="button" class="btn btn-sm btn-secondary" onclick="kirimManual('lampu', 'clear')">Clear LED</button>
+                        </div>
+                    </div>
+
+                    <!-- 4. Lampu Piksel Tunggal 0-63 -->
+                    <div class="manual-group">
+                        <div class="manual-group-title">
+                            <span>4. Kendali 1 Piksel LED (Indeks 0&ndash;63)</span>
+                            <code>{{ prefix }}/lampu/&lt;0-63&gt;</code>
+                        </div>
+                        <div class="pixel-control-wrap">
+                            <div id="mini-matrix" class="mini-matrix" title="Klik sel untuk memilih indeks piksel 0-63"></div>
+                            <div style="flex: 1; min-width: 210px; display: flex; flex-direction: column; gap: 8px;">
+                                <div class="input-row">
+                                    <label for="input-piksel-idx" style="font-size: 0.82rem; color: var(--muted);">Indeks:</label>
+                                    <input type="number" id="input-piksel-idx" min="0" max="63" value="33" style="width: 74px;">
+                                    <span id="piksel-koordinat" style="font-size: 0.8rem; color: var(--accent);">(x=1, y=4)</span>
+                                </div>
+                                <div class="input-row">
+                                    <select id="select-warna">
+                                        <option value="merah">merah</option>
+                                        <option value="hijau">hijau</option>
+                                        <option value="biru">biru</option>
+                                        <option value="putih">putih</option>
+                                        <option value="kuning">kuning</option>
+                                        <option value="limau">limau</option>
+                                        <option value="oranye">oranye</option>
+                                        <option value="ungu">ungu</option>
+                                        <option value="mati">mati</option>
+                                    </select>
+                                    <button type="button" class="btn btn-sm btn-accent" onclick="kirimPikselTunggal()">Set Piksel</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 5. Animasi -->
+                    <div class="manual-group">
+                        <div class="manual-group-title">
+                            <span>5. Animasi LED Matriks</span>
+                            <code>{{ prefix }}/animasi</code>
+                        </div>
+                        <div class="btn-row">
+                            <button type="button" class="btn btn-sm btn-purple" onclick="kirimManual('animasi', '1')">1: Senyum-Sedih</button>
+                            <button type="button" class="btn btn-sm btn-danger" onclick="kirimManual('animasi', '2')">2: Detak Hati</button>
+                            <button type="button" class="btn btn-sm btn-accent" onclick="kirimManual('animasi', '3')">3: Sapu Kolom 0-7</button>
+                        </div>
+                    </div>
+
+                    <!-- 6. Sensor -->
+                    <div class="manual-group">
+                        <div class="manual-group-title">
+                            <span>6. Baca &amp; Publish Sensor Sense HAT</span>
+                            <code>{{ prefix }}/sensor</code>
+                        </div>
+                        <div class="btn-row">
+                            <button type="button" class="btn btn-sm btn-warning" onclick="kirimManual('sensor', 'suhu')">Baca Suhu</button>
+                            <button type="button" class="btn btn-sm btn-purple" onclick="kirimManual('sensor', 'tekanan')">Baca Tekanan</button>
+                            <button type="button" class="btn btn-sm btn-accent" onclick="kirimManual('sensor', 'lembap')">Baca Kelembapan</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Kotak Log Aktivitas MQTT Bergaya Terminal -->
+        <section class="panel">
+            <div class="panel-header">
+                <h2 class="panel-title">Log Aktivitas MQTT (15 Pesan Terakhir)</h2>
+                <span class="badge">Auto-refresh tiap 2 detik</span>
+            </div>
+            <div id="mqtt-terminal" class="terminal-box">
+                <div class="log-line sys">[SISTEM] Menunggu aktivitas MQTT...</div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        const MODEL_BASE_URL = "/static/my_model/";
+        const CONFIDENCE_THRESHOLD = 0.85;
+        const COOLDOWN_MS = 4000;
+
+        // Pemetaan 6 kelas gestur wajib
+        const PETA_GESTUR = {
+            "Satu_Jari": { subtopik: "pilih", pesan: "1" },
+            "Dua_Jari": { subtopik: "lampu", pesan: "senyum" },
+            "Kepalan": { subtopik: "lampu/33", pesan: "merah" },
+            "Tiga_Jari": { subtopik: "animasi", pesan: "1" },
+            "Lima_Jari": { subtopik: "sensor", pesan: "suhu" },
+            "Netral": null
+        };
+
+        const KELAS_DEFAULT = ["Satu_Jari", "Dua_Jari", "Kepalan", "Tiga_Jari", "Lima_Jari", "Netral"];
+
+        let model = null;
+        let webcam = null;
+        let animFrameId = null;
+        let kameraAktif = false;
+        let lastSentAt = 0;
+        let sedangMengirim = false;
+
+        const btnStart = document.getElementById("btn-start-cam");
+        const btnStop = document.getElementById("btn-stop-cam");
+        const webcamContainer = document.getElementById("webcam-container");
+        const labelContainer = document.getElementById("label-container");
+        const kameraBadge = document.getElementById("kamera-badge");
+        const cooldownBadge = document.getElementById("cooldown-badge");
+        const cooldownFill = document.getElementById("cooldown-fill");
+        const modelAlert = document.getElementById("model-alert");
+        const manualFeedback = document.getElementById("manual-feedback");
+
+        function tampilkanAlert(pesan, isError = false) {
+            modelAlert.textContent = pesan;
+            modelAlert.className = "alert-box visible" + (isError ? " error" : "");
+        }
+
+        function sembunyikanAlert() {
+            modelAlert.className = "alert-box";
+            modelAlert.textContent = "";
+        }
+
+        function siapkanBarPrediksi(daftarKelas) {
+            labelContainer.innerHTML = "";
+            daftarKelas.forEach((namaKelas) => {
+                const item = document.createElement("div");
+                item.className = "pred-item";
+                item.innerHTML = `
+                    <div class="pred-header">
+                        <span class="pred-name"></span>
+                        <span class="pred-pct">0%</span>
+                    </div>
+                    <div class="pred-bar">
+                        <div class="pred-bar-fill"></div>
+                    </div>
+                `;
+                item.querySelector(".pred-name").textContent = namaKelas;
+                labelContainer.appendChild(item);
+            });
+        }
+
+        function perbaruiTampilanCooldown() {
+            const sisaMs = Math.max(0, COOLDOWN_MS - (Date.now() - lastSentAt));
+            if (sisaMs === 0) {
+                cooldownBadge.textContent = "Siap Deteksi";
+                cooldownBadge.className = "cooldown-badge cooldown-ready";
+                cooldownFill.style.width = "100%";
+            } else {
+                const sisaDetik = (sisaMs / 1000).toFixed(1);
+                const persen = Math.min(100, ((COOLDOWN_MS - sisaMs) / COOLDOWN_MS) * 100);
+                cooldownBadge.textContent = `Cooldown: ${sisaDetik} detik`;
+                cooldownBadge.className = "cooldown-badge cooldown-wait";
+                cooldownFill.style.width = `${persen.toFixed(0)}%`;
+            }
+        }
+
+        async function publishPerintah(subtopik, pesan, gesturInfo = "") {
+            try {
+                const resp = await fetch("/api/publish", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        subtopik: subtopik,
+                        pesan: pesan,
+                        gestur_info: gesturInfo
+                    })
+                });
+                const data = await resp.json();
+                if (!resp.ok || !data.ok) {
+                    throw new Error(data.error || "Gagal mem-publish ke MQTT");
+                }
+                manualFeedback.textContent = `Terkirim: ${subtopik} -> ${pesan}`;
+                muatStatus();
+            } catch (err) {
+                manualFeedback.textContent = `Gagal: ${err.message}`;
+            }
+        }
+
+        function kirimManual(subtopik, pesan) {
+            publishPerintah(subtopik, pesan, `Manual (${subtopik}:${pesan})`);
+        }
+
+        function kirimPesanBebas() {
+            const input = document.getElementById("input-pesan");
+            const teks = input.value.trim();
+            if (!teks) {
+                manualFeedback.textContent = "Isi pesan teks terlebih dahulu";
+                return;
+            }
+            kirimManual("pesan", teks);
+        }
+
+        function kirimPikselTunggal() {
+            const idxInput = document.getElementById("input-piksel-idx");
+            const warna = document.getElementById("select-warna").value;
+            const idx = Number.parseInt(idxInput.value, 10);
+            if (Number.isNaN(idx) || idx < 0 || idx > 63) {
+                manualFeedback.textContent = "Indeks piksel harus 0 sampai 63";
+                return;
+            }
+            kirimManual(`lampu/${idx}`, warna);
+        }
+
+        function bangunMiniMatrix() {
+            const grid = document.getElementById("mini-matrix");
+            const idxInput = document.getElementById("input-piksel-idx");
+            const coordLabel = document.getElementById("piksel-koordinat");
+
+            function tandaiSel(idx) {
+                const validIdx = Math.max(0, Math.min(63, Number.isNaN(idx) ? 0 : idx));
+                const x = validIdx % 8;
+                const y = Math.floor(validIdx / 8);
+                coordLabel.textContent = `(x=${x}, y=${y})`;
+                grid.querySelectorAll(".mini-cell").forEach((el, i) => {
+                    el.classList.toggle("selected", i === validIdx);
+                });
+            }
+
+            for (let i = 0; i < 64; i++) {
+                const cell = document.createElement("button");
+                cell.type = "button";
+                cell.className = "mini-cell";
+                cell.title = `Indeks ${i} (x=${i % 8}, y=${Math.floor(i / 8)})`;
+                cell.addEventListener("click", () => {
+                    idxInput.value = String(i);
+                    tandaiSel(i);
+                });
+                grid.appendChild(cell);
+            }
+
+            idxInput.addEventListener("input", () => {
+                tandaiSel(Number.parseInt(idxInput.value, 10));
+            });
+            tandaiSel(33);
+        }
+
+        async function aktifkanKamera() {
+            if (kameraAktif) return;
+            sembunyikanAlert();
+
+            if (typeof tmImage === "undefined" || typeof tf === "undefined") {
+                tampilkanAlert("Pustaka TensorFlow.js / Teachable Machine belum termuat. Periksa koneksi internet untuk CDN.", true);
+                return;
+            }
+
+            btnStart.disabled = true;
+            kameraBadge.textContent = "Memuat Model...";
+
+            try {
+                const modelURL = MODEL_BASE_URL + "model.json";
+                const metadataURL = MODEL_BASE_URL + "metadata.json";
+                model = await tmImage.load(modelURL, metadataURL);
+
+                const daftarKelas = model.getClassLabels ? model.getClassLabels() : KELAS_DEFAULT;
+                siapkanBarPrediksi(daftarKelas);
+
+                webcam = new tmImage.Webcam(240, 240, true);
+                await webcam.setup();
+                await webcam.play();
+
+                webcamContainer.innerHTML = "";
+                webcamContainer.appendChild(webcam.canvas);
+
+                kameraAktif = true;
+                btnStop.disabled = false;
+                kameraBadge.textContent = "Kamera Aktif";
+                animFrameId = window.requestAnimationFrame(loopPrediksi);
+            } catch (err) {
+                btnStart.disabled = false;
+                btnStop.disabled = true;
+                kameraAktif = false;
+                kameraBadge.textContent = "Gagal Memuat";
+                tampilkanAlert(
+                    `Gagal memuat model/kamera (${err.message}). Pastikan file model.json, metadata.json, dan weights.bin dari Teachable Machine sudah ada di /static/my_model/ serta izin webcam diaktifkan.`,
+                    true
+                );
+            }
+        }
+
+        function matikanKamera() {
+            kameraAktif = false;
+            if (animFrameId !== null) {
+                window.cancelAnimationFrame(animFrameId);
+                animFrameId = null;
+            }
+            if (webcam) {
+                try {
+                    if (webcam.webcam && webcam.webcam.srcObject) {
+                        webcam.webcam.srcObject.getTracks().forEach((track) => track.stop());
+                    }
+                    webcam.stop();
+                } catch (_) {
+                    // Abaikan error penutupan stream
+                }
+                webcam = null;
+            }
+            webcamContainer.innerHTML = "Kamera dimatikan. Klik <strong>Aktifkan Kamera</strong> untuk memulai lagi.";
+            btnStart.disabled = false;
+            btnStop.disabled = true;
+            kameraBadge.textContent = "Kamera Nonaktif";
+        }
+
+        async function loopPrediksi() {
+            if (!kameraAktif || !webcam || !model) return;
+            webcam.update();
+            await prediksiFrame();
+            if (kameraAktif) {
+                animFrameId = window.requestAnimationFrame(loopPrediksi);
+            }
+        }
+
+        async function prediksiFrame() {
+            const prediksi = await model.predict(webcam.canvas);
+            let kelasTerbaik = null;
+            let probTerbaik = -1;
+
+            for (let i = 0; i < prediksi.length; i++) {
+                const p = prediksi[i];
+                const persen = (p.probability * 100).toFixed(1);
+                const item = labelContainer.children[i];
+                if (item) {
+                    item.querySelector(".pred-name").textContent = p.className;
+                    item.querySelector(".pred-pct").textContent = `${persen}%`;
+                    const fill = item.querySelector(".pred-bar-fill");
+                    fill.style.width = `${persen}%`;
+                    fill.classList.toggle("active-high", p.probability >= CONFIDENCE_THRESHOLD && p.className !== "Netral");
+                }
+                if (p.probability > probTerbaik) {
+                    probTerbaik = p.probability;
+                    kelasTerbaik = p.className;
+                }
+            }
+
+            // Pengaman deteksi: bukan "Netral", confidence >= 0.85, dan cooldown >= 4000 ms
+            const sekarang = Date.now();
+            const siapCooldown = (sekarang - lastSentAt) >= COOLDOWN_MS;
+            if (
+                kelasTerbaik &&
+                kelasTerbaik !== "Netral" &&
+                probTerbaik >= CONFIDENCE_THRESHOLD &&
+                siapCooldown &&
+                !sedangMengirim
+            ) {
+                const target = PETA_GESTUR[kelasTerbaik];
+                if (target) {
+                    lastSentAt = sekarang;
+                    sedangMengirim = true;
+                    const infoGestur = `${kelasTerbaik} (${(probTerbaik * 100).toFixed(0)}%)`;
+                    try {
+                        await publishPerintah(target.subtopik, target.pesan, infoGestur);
+                    } finally {
+                        sedangMengirim = false;
+                    }
+                }
+            }
+        }
+
+        function renderTerminalLog(daftarLog) {
+            const terminal = document.getElementById("mqtt-terminal");
+            if (!daftarLog || daftarLog.length === 0) {
+                terminal.innerHTML = '<div class="log-line sys">[SISTEM] Belum ada aktivitas MQTT.</div>';
+                return;
+            }
+            terminal.innerHTML = "";
+            daftarLog.forEach((baris) => {
+                const div = document.createElement("div");
+                let kelas = "sys";
+                if (baris.includes("[TX]")) kelas = "tx";
+                else if (baris.includes("[RX]")) kelas = "rx";
+                else if (baris.includes("[ERR]")) kelas = "err";
+                div.className = `log-line ${kelas}`;
+                div.textContent = baris;
+                terminal.appendChild(div);
+            });
+            terminal.scrollTop = terminal.scrollHeight;
+        }
+
+        async function muatStatus() {
+            try {
+                const resp = await fetch("/api/status");
+                if (!resp.ok) return;
+                const data = await resp.json();
+
+                document.getElementById("val-suhu").textContent = data.suhu || "-- °C";
+                document.getElementById("val-kelembapan").textContent = data.kelembapan || "-- %";
+                document.getElementById("val-tekanan").textContent = data.tekanan || "-- hPa";
+                document.getElementById("val-gestur").textContent = data.gestur_terakhir || "Belum ada";
+                document.getElementById("val-waktu").textContent = data.waktu_update || "-";
+
+                const dot = document.getElementById("mqtt-dot");
+                const statusText = document.getElementById("mqtt-status-text");
+                if (data.mqtt_connected) {
+                    dot.classList.add("connected");
+                    statusText.textContent = "MQTT: Terhubung";
+                } else {
+                    dot.classList.remove("connected");
+                    statusText.textContent = "MQTT: Terputus / Reconnecting";
+                }
+
+                renderTerminalLog(data.logs);
+            } catch (_) {
+                // Abaikan gangguan polling sementara
+            }
+        }
+
+        btnStart.addEventListener("click", aktifkanKamera);
+        btnStop.addEventListener("click", matikanKamera);
+
+        siapkanBarPrediksi(KELAS_DEFAULT);
+        bangunMiniMatrix();
+        muatStatus();
+        window.setInterval(muatStatus, 2000);
+        window.setInterval(perbaruiTampilanCooldown, 150);
+    </script>
+</body>
+</html>
+
