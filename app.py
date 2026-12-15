@@ -16,9 +16,9 @@ from flask import Flask, jsonify, render_template, request
 import paho.mqtt.client as mqtt
 
 # Konfigurasi MQTT (harus identik dengan sensehat_mqtt_worker.py)
-MQTT_BROKER = "160.187.144.142"  # ganti ke "test.mosquitto.org" jika tes di luar jaringan kampus
+MQTT_BROKER = "test.mosquitto.org"  # ganti ke "test.mosquitto.org" jika tes di luar jaringan kampus
 MQTT_PORT = 1883
-NAMA_PREFIX = "pcr/tubagus"
+NAMA_PREFIX = "smart/tubagus"
 
 TOPIK_SUBSCRIBE = [
     f"{NAMA_PREFIX}/suhu",
