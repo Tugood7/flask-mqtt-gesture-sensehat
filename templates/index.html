@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sistem Kendali Sense HAT Berbasis Gestur Tangan - Tu Bagus Dwi Fikri</title>
+    <title>Sistem Kendali Sense HAT Berbasis Deteksi Objek - Tu Bagus Dwi Fikri</title>
     <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
     <style>
@@ -574,7 +574,7 @@
         <!-- Header -->
         <header class="header-card">
             <div class="header-title">
-                <h1>Sistem Kendali Sense HAT Berbasis Gestur Tangan (Webcam Machine Learning), Flask, dan MQTT</h1>
+                <h1>Sistem Kendali Sense HAT Berbasis Deteksi Objek (Webcam Machine Learning), Flask, dan MQTT</h1>
                 <p class="header-meta">
                     <strong>Tu Bagus Dwi Fikri</strong> &middot; NIM <strong>26561021012</strong> &middot;
                     Magister Terapan Teknik Komputer - Politeknik Caltex Riau
@@ -591,7 +591,7 @@
         </header>
 
         <!-- 4 Kartu Status Real-time -->
-        <section class="status-grid" aria-label="Status Sensor dan Gestur">
+        <section class="status-grid" aria-label="Status Sensor dan Deteksi">
             <div class="status-card suhu">
                 <div class="status-label">Suhu Sense HAT</div>
                 <div class="status-value" id="val-suhu">-- &deg;C</div>
@@ -608,7 +608,7 @@
                 <div class="status-sub">Topik: {{ prefix }}/tekanan</div>
             </div>
             <div class="status-card gestur">
-                <div class="status-label">Gestur Terakhir</div>
+                <div class="status-label">Deteksi Terakhir</div>
                 <div class="status-value" id="val-gestur">Belum ada</div>
                 <div class="status-sub">Pembaruan: <span id="val-waktu">-</span></div>
             </div>
@@ -619,7 +619,7 @@
             <!-- Panel Webcam Machine Learning -->
             <div class="panel">
                 <div class="panel-header">
-                    <h2 class="panel-title">Deteksi Gestur Tangan (Webcam ML)</h2>
+                    <h2 class="panel-title">Deteksi Objek (Webcam ML)</h2>
                     <span class="badge" id="kamera-badge">Kamera Nonaktif</span>
                 </div>
 
@@ -636,7 +636,7 @@
                     <div>
                         <div class="cooldown-box">
                             <div class="cooldown-row">
-                                <span>Pengaman (&ge; 85% &amp; bukan Netral)</span>
+                                <span>Pengaman (&ge; 85% &amp; bukan Wajah)</span>
                                 <span id="cooldown-badge" class="cooldown-badge cooldown-ready">Siap Deteksi</span>
                             </div>
                             <div class="progress-track">
@@ -651,14 +651,11 @@
                 <div id="model-alert" class="alert-box"></div>
 
                 <div class="gesture-map">
-                    <h3>Pemetaan 6 Kelas Gestur ke MQTT</h3>
+                    <h3>Pemetaan 3 Kelas Objek ke MQTT</h3>
                     <div class="map-grid">
-                        <div class="map-item"><span>Satu_Jari</span><code>pilih &rarr; 1</code></div>
-                        <div class="map-item"><span>Dua_Jari</span><code>lampu &rarr; senyum</code></div>
-                        <div class="map-item"><span>Kepalan</span><code>lampu/33 &rarr; merah</code></div>
-                        <div class="map-item"><span>Tiga_Jari</span><code>animasi &rarr; 1</code></div>
-                        <div class="map-item"><span>Lima_Jari</span><code>sensor &rarr; suhu</code></div>
-                        <div class="map-item"><span>Netral</span><code>diam (tanpa kirim)</code></div>
+                        <div class="map-item"><span>HP</span><code>pilih &rarr; 1</code></div>
+                        <div class="map-item"><span>Botol</span><code>lampu &rarr; senyum</code></div>
+                        <div class="map-item"><span>Wajah</span><code>diam (tanpa kirim)</code></div>
                     </div>
                 </div>
             </div>
@@ -681,7 +678,7 @@
                             <button type="button" class="btn btn-sm btn-accent" onclick="kirimManual('pilih', '1')">1: Tu Bagus Dwi Fikri</button>
                             <button type="button" class="btn btn-sm btn-accent" onclick="kirimManual('pilih', '2')">2: NIM 26561021012</button>
                             <button type="button" class="btn btn-sm btn-accent" onclick="kirimManual('pilih', '3')">3: MTTK PCR</button>
-                            <button type="button" class="btn btn-sm btn-accent" onclick="kirimManual('pilih', '4')">4: Kendali Gestur IoT</button>
+                            <button type="button" class="btn btn-sm btn-accent" onclick="kirimManual('pilih', '4')">4: Kendali Objek IoT</button>
                             <button type="button" class="btn btn-sm btn-accent" onclick="kirimManual('pilih', '5')">5: Sistem Siap Demo</button>
                         </div>
                     </div>
@@ -790,17 +787,14 @@
         const CONFIDENCE_THRESHOLD = 0.85;
         const COOLDOWN_MS = 4000;
 
-        // Pemetaan 6 kelas gestur wajib
-        const PETA_GESTUR = {
-            "Satu_Jari": { subtopik: "pilih", pesan: "1" },
-            "Dua_Jari": { subtopik: "lampu", pesan: "senyum" },
-            "Kepalan": { subtopik: "lampu/33", pesan: "merah" },
-            "Tiga_Jari": { subtopik: "animasi", pesan: "1" },
-            "Lima_Jari": { subtopik: "sensor", pesan: "suhu" },
-            "Netral": null
+        // Pemetaan 3 kelas objek Teachable Machine
+        const PETA_OBJEK = {
+            "HP": { subtopik: "pilih", pesan: "1" },
+            "Botol": { subtopik: "lampu", pesan: "senyum" },
+            "Wajah": null
         };
 
-        const KELAS_DEFAULT = ["Satu_Jari", "Dua_Jari", "Kepalan", "Tiga_Jari", "Lima_Jari", "Netral"];
+        const KELAS_DEFAULT = ["HP", "Botol", "Wajah"];
 
         let model = null;
         let webcam = null;
@@ -1032,7 +1026,7 @@
                     item.querySelector(".pred-pct").textContent = `${persen}%`;
                     const fill = item.querySelector(".pred-bar-fill");
                     fill.style.width = `${persen}%`;
-                    fill.classList.toggle("active-high", p.probability >= CONFIDENCE_THRESHOLD && p.className !== "Netral");
+                    fill.classList.toggle("active-high", p.probability >= CONFIDENCE_THRESHOLD && p.className !== "Wajah");
                 }
                 if (p.probability > probTerbaik) {
                     probTerbaik = p.probability;
@@ -1040,23 +1034,23 @@
                 }
             }
 
-            // Pengaman deteksi: bukan "Netral", confidence >= 0.85, dan cooldown >= 4000 ms
+            // Pengaman deteksi: bukan "Wajah", confidence >= 0.85, dan cooldown >= 4000 ms
             const sekarang = Date.now();
             const siapCooldown = (sekarang - lastSentAt) >= COOLDOWN_MS;
             if (
                 kelasTerbaik &&
-                kelasTerbaik !== "Netral" &&
+                kelasTerbaik !== "Wajah" &&
                 probTerbaik >= CONFIDENCE_THRESHOLD &&
                 siapCooldown &&
                 !sedangMengirim
             ) {
-                const target = PETA_GESTUR[kelasTerbaik];
+                const target = PETA_OBJEK[kelasTerbaik];
                 if (target) {
                     lastSentAt = sekarang;
                     sedangMengirim = true;
-                    const infoGestur = `${kelasTerbaik} (${(probTerbaik * 100).toFixed(0)}%)`;
+                    const infoDeteksi = `${kelasTerbaik} (${(probTerbaik * 100).toFixed(0)}%)`;
                     try {
-                        await publishPerintah(target.subtopik, target.pesan, infoGestur);
+                        await publishPerintah(target.subtopik, target.pesan, infoDeteksi);
                     } finally {
                         sedangMengirim = false;
                     }

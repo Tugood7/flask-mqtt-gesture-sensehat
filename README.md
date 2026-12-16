@@ -1,6 +1,6 @@
-# Sistem Kendali Sense HAT Berbasis Gestur Tangan (Webcam Machine Learning), Flask, dan MQTT
+# Sistem Kendali Sense HAT Berbasis Deteksi Objek (Webcam Machine Learning), Flask, dan MQTT
 
-Proyek Akhir IoT & Machine Learning untuk mengendalikan **Raspberry Pi Sense HAT** (fisik maupun emulator `sense_emu`) secara real-time melalui **deteksi gestur tangan berbasis webcam** (Google Teachable Machine / TensorFlow.js), **Flask Web Dashboard**, dan **protokol MQTT**.
+Proyek Akhir IoT & Machine Learning untuk mengendalikan **Raspberry Pi Sense HAT** (fisik maupun emulator `sense_emu`) secara real-time melalui **deteksi objek berbasis webcam** (Google Teachable Machine / TensorFlow.js), **Flask Web Dashboard**, dan **protokol MQTT**.
 
 **Identitas Pengembang:**
 - **Nama:** Tu Bagus Dwi Fikri
@@ -11,9 +11,9 @@ Proyek Akhir IoT & Machine Learning untuk mengendalikan **Raspberry Pi Sense HAT
 
 ## Arsitektur Sistem
 
-1. **Browser (Webcam + TensorFlow.js & Teachable Machine Image)** membaca frame kamera secara lokal menggunakan model di `static/my_model/`, lalu menerapkan pengaman deteksi (`confidence >= 0.85`, kelas bukan `Netral`, cooldown `4000 ms`) sebelum mengirim perintah ke `POST /api/publish`.
-2. **Server Web Flask (`app.py`)** meneruskan perintah ke broker MQTT (`pcr/tubagus/<subtopik>` dan `pcr/tubagus/gestur`), sekaligus menjalankan klien MQTT di background untuk menerima data sensor dan menyimpan 15 log aktivitas terakhir (`GET /api/status`).
-3. **Worker Sense HAT (`sensehat_mqtt_worker.py`)** berlangganan `pcr/tubagus/#`, mengeksekusi perintah pada LED matriks 8x8, membaca sensor suhu/kelembapan/tekanan, serta memantau **Joystick Sense HAT** pada thread terpisah.
+1. **Browser (Webcam + TensorFlow.js & Teachable Machine Image)** membaca frame kamera secara lokal menggunakan model di `static/my_model/`, lalu menerapkan pengaman deteksi (`confidence >= 0.85`, kelas bukan `Wajah`, cooldown `4000 ms`) sebelum mengirim perintah ke `POST /api/publish`.
+2. **Server Web Flask (`app.py`)** meneruskan perintah ke broker MQTT (`smart/tubagus/<subtopik>` dan `smart/tubagus/gestur`), sekaligus menjalankan klien MQTT di background untuk menerima data sensor dan menyimpan 15 log aktivitas terakhir (`GET /api/status`).
+3. **Worker Sense HAT (`sensehat_mqtt_worker.py`)** berlangganan `smart/tubagus/#`, mengeksekusi perintah pada LED matriks 8x8, membaca sensor suhu/kelembapan/tekanan, serta memantau **Joystick Sense HAT** pada thread terpisah.
 
 ---
 
@@ -35,30 +35,27 @@ Proyek Akhir IoT & Machine Learning untuk mengendalikan **Raspberry Pi Sense HAT
 
 ---
 
-## Pemetaan 6 Kelas Gestur (Teachable Machine)
+## Pemetaan 3 Kelas Objek (Teachable Machine)
 
-| Kelas Gestur | Subtopik MQTT | Pesan / Payload | Aksi di Sense HAT |
+| Kelas Objek | Subtopik MQTT | Pesan / Payload | Aksi di Sense HAT |
 | :--- | :--- | :--- | :--- |
-| `Satu_Jari` | `pcr/tubagus/pilih` | `1` | Menampilkan teks preset `"Tu Bagus Dwi Fikri"` |
-| `Dua_Jari` | `pcr/tubagus/lampu` | `senyum` | Menampilkan pola wajah senyum 8x8 |
-| `Kepalan` | `pcr/tubagus/lampu/33` | `merah` | Menyalakan LED indeks 33 (`x=1, y=4`) warna merah |
-| `Tiga_Jari` | `pcr/tubagus/animasi` | `1` | Menjalankan animasi senyum-sedih |
-| `Lima_Jari` | `pcr/tubagus/sensor` | `suhu` | Membaca suhu, tampil di LED, dan publish ke `pcr/tubagus/suhu` |
-| `Netral` | *(tidak mengirim)* | - | Diam (tidak memicu perintah MQTT) |
+| `HP` | `smart/tubagus/pilih` | `1` | Menampilkan teks preset `"Tu Bagus Dwi Fikri"` |
+| `Botol` | `smart/tubagus/lampu` | `senyum` | Menampilkan pola wajah senyum 8x8 |
+| `Wajah` | *(tidak mengirim)* | - | Diam (tidak memicu perintah MQTT) |
 
 ---
 
-## Daftar Lengkap Topik MQTT (`pcr/tubagus/#`)
+## Daftar Lengkap Topik MQTT (`smart/tubagus/#`)
 
 | Topik | Contoh Payload | Fungsi |
 | :--- | :--- | :--- |
-| `pcr/tubagus/pilih` | `1` .. `5` | Menampilkan teks preset 1–5 (Nama, NIM, Prodi/Kampus, Judul, Status Demo) |
-| `pcr/tubagus/pesan` | `Halo PCR` | Menampilkan teks bebas di matriks LED |
-| `pcr/tubagus/lampu` | `senyum`, `raspi`, `iloveu`, `clear` | Menampilkan pola ikon 8x8 atau membersihkan LED |
-| `pcr/tubagus/lampu/<0-63>` | `merah`, `hijau`, `biru`, `putih`, `kuning`, `limau`, `oranye`, `ungu`, `mati` | Menyalakan 1 titik piksel (`x = idx % 8`, `y = idx // 8`) |
-| `pcr/tubagus/animasi` | `1`, `2`, `3` | `1`: Senyum-Sedih, `2`: Detak Hati, `3`: Lampu bergoyang kolom 0–7 |
-| `pcr/tubagus/sensor` | `suhu`, `tekanan`, `lembap` | Membaca sensor Sense HAT dan mem-publish hasil ke topik balasan |
-| `pcr/tubagus/suhu`, `tekanan`, `lembap`, `gestur` | *(otomatis)* | Topik balasan status ke dashboard Flask |
+| `smart/tubagus/pilih` | `1` .. `5` | Menampilkan teks preset 1–5 (Nama, NIM, Prodi/Kampus, Judul, Status Demo) |
+| `smart/tubagus/pesan` | `Halo PCR` | Menampilkan teks bebas di matriks LED |
+| `smart/tubagus/lampu` | `senyum`, `raspi`, `iloveu`, `clear` | Menampilkan pola ikon 8x8 atau membersihkan LED |
+| `smart/tubagus/lampu/<0-63>` | `merah`, `hijau`, `biru`, `putih`, `kuning`, `limau`, `oranye`, `ungu`, `mati` | Menyalakan 1 titik piksel (`x = idx % 8`, `y = idx // 8`) |
+| `smart/tubagus/animasi` | `1`, `2`, `3` | `1`: Senyum-Sedih, `2`: Detak Hati, `3`: Lampu bergoyang kolom 0–7 |
+| `smart/tubagus/sensor` | `suhu`, `tekanan`, `lembap` | Membaca sensor Sense HAT dan mem-publish hasil ke topik balasan |
+| `smart/tubagus/suhu`, `tekanan`, `lembap`, `gestur` | *(otomatis)* | Topik balasan status ke dashboard Flask |
 
 **Kendali Joystick Sense HAT (Thread Terpisah):**
 - **Kiri:** Panah kiri &rarr; baca & publish `suhu`
@@ -77,11 +74,12 @@ static/my_model/
 ```
 
 ### 2. Konfigurasi Broker MQTT
-Secara bawaan, `app.py` dan `sensehat_mqtt_worker.py` menggunakan broker kampus:
+Saat ini `app.py` dan `sensehat_mqtt_worker.py` menggunakan broker publik `test.mosquitto.org` dengan prefix `smart/tubagus`:
 ```python
-MQTT_BROKER = "160.187.144.142"  # ganti ke "test.mosquitto.org" jika tes di luar jaringan kampus
+MQTT_BROKER = "test.mosquitto.org"  # ganti ke "160.187.144.142" jika tes di jaringan kampus PCR
+NAMA_PREFIX = "smart/tubagus"
 ```
-Ubah konstanta `MQTT_BROKER` pada kedua file tersebut jika melakukan pengujian di luar jaringan kampus Politeknik Caltex Riau.
+Jika melakukan demo atau pengujian di jaringan kampus Politeknik Caltex Riau, ubah `MQTT_BROKER` pada kedua file tersebut menjadi `"160.187.144.142"`.
 
 ### 3. Pasang Dependensi Python
 **Menggunakan Fish shell (misalnya CachyOS / Arch):**

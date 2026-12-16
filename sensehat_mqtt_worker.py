@@ -1,6 +1,6 @@
 """
 Worker MQTT & Sense HAT untuk Proyek Akhir IoT & Machine Learning:
-"Sistem Kendali Sense HAT Berbasis Gestur Tangan (Webcam Machine Learning), Flask, dan MQTT"
+"Sistem Kendali Sense HAT Berbasis Deteksi Objek (Webcam Machine Learning), Flask, dan MQTT"
 
 Mahasiswa : Tu Bagus Dwi Fikri
 NIM       : 26561021012
@@ -15,9 +15,9 @@ import uuid
 import paho.mqtt.client as mqtt
 
 # Konfigurasi MQTT (harus identik dengan app.py)
-MQTT_BROKER = "160.187.144.142"  # ganti ke "test.mosquitto.org" jika tes di luar jaringan kampus
+MQTT_BROKER = "test.mosquitto.org"  # ganti ke "160.187.144.142" jika tes di jaringan kampus PCR
 MQTT_PORT = 1883
-NAMA_PREFIX = "pcr/tubagus"
+NAMA_PREFIX = "smart/tubagus"
 
 # Topik balasan yang diabaikan agar tidak terjadi loop tak terbatas
 TOPIK_ABAIKAN = {"suhu", "tekanan", "lembap", "gestur"}
@@ -27,7 +27,7 @@ PRESET_TEKS = {
     "1": "Tu Bagus Dwi Fikri",
     "2": "NIM 26561021012",
     "3": "MTTK Politeknik Caltex Riau",
-    "4": "Kendali Gestur IoT",
+    "4": "Kendali Objek IoT",
     "5": "Sistem Siap Demo",
 }
 

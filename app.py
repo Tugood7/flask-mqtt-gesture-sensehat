@@ -1,6 +1,6 @@
 """
 Server Web Flask & Klien MQTT untuk Proyek Akhir IoT & Machine Learning:
-"Sistem Kendali Sense HAT Berbasis Gestur Tangan (Webcam Machine Learning), Flask, dan MQTT"
+"Sistem Kendali Sense HAT Berbasis Deteksi Objek (Webcam Machine Learning), Flask, dan MQTT"
 
 Mahasiswa : Tu Bagus Dwi Fikri
 NIM       : 26561021012

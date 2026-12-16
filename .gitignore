@@ -23,6 +23,9 @@ __pycache__/
 .DS_Store
 Thumbs.db
 
+# Arsip unduhan
+*.zip
+
 # Pastikan folder model Teachable Machine tetap ter-track di Git
 !static/my_model/.gitkeep
 
