@@ -28,6 +28,7 @@ TOPIK_SUBSCRIBE = [
 ]
 
 app = Flask(__name__)
+app.config["TEMPLATES_AUTO_RELOAD"] = True
 
 # Penyimpanan status terbaru dan 15 log terakhir di memori (thread-safe)
 state_lock = threading.Lock()

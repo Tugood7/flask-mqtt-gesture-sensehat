@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sistem Kendali Sense HAT Berbasis Deteksi Objek - Tu Bagus Dwi Fikri</title>
-    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@3.11.0/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8.5/dist/teachablemachine-image.min.js"></script>
     <style>
         :root {
             --bg: #0b1120;
@@ -653,8 +653,8 @@
                 <div class="gesture-map">
                     <h3>Pemetaan 3 Kelas Objek ke MQTT</h3>
                     <div class="map-grid">
-                        <div class="map-item"><span>HP</span><code>pilih &rarr; 1</code></div>
-                        <div class="map-item"><span>Botol</span><code>lampu &rarr; senyum</code></div>
+                        <div class="map-item"><span>HP</span><code>pesan &rarr; HP</code></div>
+                        <div class="map-item"><span>Botol</span><code>pesan &rarr; Botol</code></div>
                         <div class="map-item"><span>Wajah</span><code>diam (tanpa kirim)</code></div>
                     </div>
                 </div>
@@ -789,8 +789,8 @@
 
         // Pemetaan 3 kelas objek Teachable Machine
         const PETA_OBJEK = {
-            "HP": { subtopik: "pilih", pesan: "1" },
-            "Botol": { subtopik: "lampu", pesan: "senyum" },
+            "HP": { subtopik: "pesan", pesan: "HP" },
+            "Botol": { subtopik: "pesan", pesan: "Botol" },
             "Wajah": null
         };
 
@@ -948,6 +948,7 @@
 
             btnStart.disabled = true;
             kameraBadge.textContent = "Memuat Model...";
+            let tahap = "memuat model";
 
             try {
                 const modelURL = MODEL_BASE_URL + "model.json";
@@ -956,6 +957,12 @@
 
                 const daftarKelas = model.getClassLabels ? model.getClassLabels() : KELAS_DEFAULT;
                 siapkanBarPrediksi(daftarKelas);
+
+                tahap = "mengakses webcam";
+                kameraBadge.textContent = "Membuka Kamera...";
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    throw new Error("Akses kamera diblokir browser. Buka dashboard melalui http://localhost:5000 atau http://127.0.0.1:5000 (bukan IP LAN/0.0.0.0).");
+                }
 
                 webcam = new tmImage.Webcam(240, 240, true);
                 await webcam.setup();
@@ -969,12 +976,19 @@
                 kameraBadge.textContent = "Kamera Aktif";
                 animFrameId = window.requestAnimationFrame(loopPrediksi);
             } catch (err) {
+                console.error("Error aktifkanKamera:", err);
                 btnStart.disabled = false;
                 btnStop.disabled = true;
                 kameraAktif = false;
                 kameraBadge.textContent = "Gagal Memuat";
+                const detailErr =
+                    (err && typeof err === "object" && (err.message || err.name))
+                        ? `${err.name ? err.name + ": " : ""}${err.message || ""}`.trim()
+                        : (typeof err === "string" && err.trim()
+                            ? err
+                            : "Izin kamera ditolak atau webcam sedang dipakai tab/aplikasi lain (seperti tab Teachable Machine)");
                 tampilkanAlert(
-                    `Gagal memuat model/kamera (${err.message}). Pastikan file model.json, metadata.json, dan weights.bin dari Teachable Machine sudah ada di /static/my_model/ serta izin webcam diaktifkan.`,
+                    `Gagal saat ${tahap} (${detailErr}). Pastikan Anda membuka http://localhost:5000, izin kamera diizinkan, dan tidak ada tab/aplikasi lain (misalnya Teachable Machine) yang sedang memakai webcam.`,
                     true
                 );
             }

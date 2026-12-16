@@ -39,8 +39,8 @@ Proyek Akhir IoT & Machine Learning untuk mengendalikan **Raspberry Pi Sense HAT
 
 | Kelas Objek | Subtopik MQTT | Pesan / Payload | Aksi di Sense HAT |
 | :--- | :--- | :--- | :--- |
-| `HP` | `smart/tubagus/pilih` | `1` | Menampilkan teks preset `"Tu Bagus Dwi Fikri"` |
-| `Botol` | `smart/tubagus/lampu` | `senyum` | Menampilkan pola wajah senyum 8x8 |
+| `HP` | `smart/tubagus/pesan` | `HP` | Menampilkan teks berjalan `"HP"` di matriks LED 8x8 |
+| `Botol` | `smart/tubagus/pesan` | `Botol` | Menampilkan teks berjalan `"Botol"` di matriks LED 8x8 |
 | `Wajah` | *(tidak mengirim)* | - | Diam (tidak memicu perintah MQTT) |
 
 ---
